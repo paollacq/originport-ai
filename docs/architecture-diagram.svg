@@ -1,0 +1,101 @@
+<svg width="100%" viewBox="0 0 680 580" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>OriginPort AI — System Architecture</title>
+<desc>Architecture diagram: browser (upload/hash, AI planner, user review) → optional Anthropic API → Portaldot adapter → ink! contract → public receipt + verify pages</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M2 1L8 5L2 9" fill="none" stroke="#7c5cfc" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+  <style>
+    text { font-family: 'Space Grotesk', sans-serif; fill: #f0f1f5; }
+    .label-sm { font-size: 11px; fill: #9ca3af; }
+    .label-md { font-size: 13px; }
+    .label-lg { font-size: 13px; font-weight: 600; }
+    .box-teal  { fill: rgba(16,185,129,0.1); stroke: rgba(16,185,129,0.4); }
+    .box-purple { fill: rgba(124,92,252,0.1); stroke: rgba(124,92,252,0.4); }
+    .box-amber { fill: rgba(249,115,22,0.1); stroke: rgba(249,115,22,0.4); }
+    .box-coral { fill: rgba(239,68,68,0.1); stroke: rgba(239,68,68,0.35); }
+    .box-green { fill: rgba(16,185,129,0.08); stroke: rgba(16,185,129,0.3); }
+    .box-gray  { fill: rgba(156,163,175,0.08); stroke: rgba(156,163,175,0.25); }
+    .arrow-line { fill: none; stroke: rgba(255,255,255,0.25); stroke-width: 0.75; }
+    .dashed { stroke-dasharray: 4 3; }
+  </style>
+</defs>
+
+<!-- BROWSER LAYER -->
+<rect x="30" y="30" width="620" height="155" rx="12" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.5" stroke-dasharray="5 3"/>
+<text x="50" y="52" class="label-sm" letter-spacing="0.06em">BROWSER — file never leaves</text>
+
+<rect x="50" y="64" width="130" height="100" rx="8" class="box-teal" stroke-width="0.5"/>
+<text x="115" y="105" class="label-lg" text-anchor="middle">Upload &amp; Hash</text>
+<text x="115" y="123" class="label-md" text-anchor="middle" fill="#9ca3af">SHA-256 via</text>
+<text x="115" y="139" class="label-md" text-anchor="middle" fill="#9ca3af">SubtleCrypto API</text>
+
+<rect x="230" y="64" width="130" height="100" rx="8" class="box-purple" stroke-width="0.5"/>
+<text x="295" y="100" class="label-lg" text-anchor="middle">AI Planner</text>
+<text x="295" y="120" class="label-md" text-anchor="middle" fill="#9ca3af">Classify · Plan</text>
+<text x="295" y="136" class="label-md" text-anchor="middle" fill="#9ca3af">Explain · Summarise</text>
+
+<rect x="410" y="64" width="120" height="100" rx="8" class="box-gray" stroke-width="0.5"/>
+<text x="470" y="100" class="label-lg" text-anchor="middle">User Review</text>
+<text x="470" y="120" class="label-md" text-anchor="middle" fill="#9ca3af">Edit title / type</text>
+<text x="470" y="136" class="label-md" text-anchor="middle" fill="#9ca3af">Confirm tx preview</text>
+
+<line x1="180" y1="114" x2="228" y2="114" class="arrow-line" marker-end="url(#arrow)"/>
+<text x="204" y="108" class="label-sm" text-anchor="middle">hash</text>
+<line x1="360" y1="114" x2="408" y2="114" class="arrow-line" marker-end="url(#arrow)"/>
+<text x="384" y="108" class="label-sm" text-anchor="middle">plan</text>
+
+<!-- API LAYER -->
+<rect x="30" y="220" width="300" height="100" rx="10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text x="50" y="238" class="label-sm" letter-spacing="0.06em">NEXT.JS API ROUTE (optional)</text>
+<rect x="55" y="250" width="240" height="56" rx="8" class="box-purple" stroke-width="0.5"/>
+<text x="175" y="272" class="label-lg" text-anchor="middle">Anthropic API (claude-haiku)</text>
+<text x="175" y="290" class="label-md" text-anchor="middle" fill="#9ca3af">Real AI receipt plan · falls back to local rules</text>
+
+<path d="M295 164 L295 198 L175 198 L175 248" fill="none" stroke="rgba(124,92,252,0.4)" stroke-width="0.5" stroke-dasharray="4 2" marker-end="url(#arrow)"/>
+<text x="230" y="193" class="label-sm" text-anchor="middle">optional</text>
+
+<!-- PORTALDOT ADAPTER -->
+<rect x="370" y="220" width="280" height="100" rx="10" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text x="388" y="238" class="label-sm" letter-spacing="0.06em">PORTALDOT ADAPTER</text>
+<rect x="390" y="250" width="240" height="56" rx="8" class="box-amber" stroke-width="0.5"/>
+<text x="510" y="272" class="label-lg" text-anchor="middle">portaldotAdapter.ts</text>
+<text x="510" y="290" class="label-md" text-anchor="middle" fill="#9ca3af">Mock (in-memory) · Live (@polkadot/api)</text>
+
+<path d="M470 164 L470 198 L510 198 L510 248" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="0.75" marker-end="url(#arrow)"/>
+<text x="545" y="193" class="label-sm" text-anchor="middle">tx + POT gas</text>
+
+<!-- PORTALDOT CHAIN LAYER -->
+<rect x="30" y="360" width="620" height="160" rx="12" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.5" stroke-dasharray="5 3"/>
+<text x="50" y="378" class="label-sm" letter-spacing="0.06em">PORTALDOT BLOCKCHAIN (Substrate / ink!)</text>
+
+<rect x="55" y="390" width="240" height="110" rx="8" class="box-coral" stroke-width="0.5"/>
+<text x="175" y="420" class="label-lg" text-anchor="middle">OriginReceiptRegistry</text>
+<text x="175" y="438" class="label-md" text-anchor="middle" fill="#9ca3af">ink! 5.0 contract</text>
+<text x="175" y="456" class="label-md" text-anchor="middle" fill="#9ca3af">create_receipt(hash, type, issuer)</text>
+<text x="175" y="474" class="label-md" text-anchor="middle" fill="#9ca3af">verify_by_content_hash()</text>
+<text x="175" y="492" class="label-md" text-anchor="middle" fill="#f97316">Gas: POT</text>
+
+<rect x="360" y="390" width="135" height="110" rx="8" class="box-teal" stroke-width="0.5"/>
+<text x="428" y="422" class="label-lg" text-anchor="middle">/receipt/[id]</text>
+<text x="428" y="442" class="label-md" text-anchor="middle" fill="#9ca3af">Public page</text>
+<text x="428" y="459" class="label-md" text-anchor="middle" fill="#9ca3af">Hashes · type</text>
+<text x="428" y="476" class="label-md" text-anchor="middle" fill="#9ca3af">AI disclosure</text>
+
+<rect x="514" y="390" width="116" height="110" rx="8" class="box-green" stroke-width="0.5"/>
+<text x="572" y="422" class="label-lg" text-anchor="middle">/verify</text>
+<text x="572" y="442" class="label-md" text-anchor="middle" fill="#9ca3af">Re-upload file</text>
+<text x="572" y="459" class="label-md" text-anchor="middle" fill="#9ca3af">Compare hash</text>
+<text x="572" y="476" class="label-md" text-anchor="middle" fill="#9ca3af">AI explanation</text>
+
+<path d="M510 308 L510 350 L175 350 L175 388" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="0.75" marker-end="url(#arrow)"/>
+<text x="360" y="345" class="label-sm" text-anchor="middle">create_receipt()</text>
+
+<line x1="296" y1="445" x2="358" y2="445" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="0.75" marker-end="url(#arrow)"/>
+<text x="327" y="439" class="label-sm" text-anchor="middle">event</text>
+
+<line x1="496" y1="445" x2="512" y2="445" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="0.75" marker-end="url(#arrow)"/>
+
+<!-- Footer note -->
+<text x="340" y="563" class="label-sm" text-anchor="middle">OriginPort AI · Portaldot Mini Hackathon S1 · MIT License</text>
+</svg>
