@@ -30,8 +30,7 @@
 
 #[ink::contract]
 mod origin_receipt_registry {
-    use ink::prelude::string::String;
-    use ink::prelude::vec::Vec;
+    use ink::prelude::string::{String, ToString};
     use ink::storage::Mapping;
     use scale::{Decode, Encode};
 
@@ -94,6 +93,8 @@ mod origin_receipt_registry {
         DuplicateContentHash,
         /// Receipt not found by the given ID
         ReceiptNotFound,
+        /// Receipt counter reached the maximum supported value
+        ReceiptCountOverflow,
     }
 
     pub type Result<T> = core::result::Result<T, Error>;
@@ -140,6 +141,12 @@ mod origin_receipt_registry {
     // ─────────────────────────────────────────────────────────────────────────
     // Implementation
     // ─────────────────────────────────────────────────────────────────────────
+
+    impl Default for OriginReceiptRegistry {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
 
     impl OriginReceiptRegistry {
         /// Deploy the registry. No admin, no owner. Fully open.
@@ -188,7 +195,7 @@ mod origin_receipt_registry {
             let now = self.env().block_timestamp();
 
             // Increment counter (1-indexed IDs)
-            self.receipt_count += 1;
+            self.receipt_count = self.receipt_count.checked_add(1).ok_or(Error::ReceiptCountOverflow)?;
             let id = self.receipt_count;
 
             let receipt = OriginReceipt {

@@ -1,10 +1,10 @@
 #!/bin/bash
-# deploy.sh — Deploy OriginReceiptRegistry to Portaldot
+# deploy.sh — Deploy OriginReceiptRegistry to an ink! 5 compatible Contracts node
 #
 # Prerequisites:
 #   - cargo-contract: cargo install cargo-contract
-#   - Portaldot node running (local or testnet)
-#   - Funded wallet with POT for gas
+#   - ink! 5 compatible Contracts node running
+#   - Funded wallet for the selected network gas token
 #
 # Usage:
 #   chmod +x scripts/deploy.sh
@@ -16,7 +16,8 @@ echo "════════════════════════�
 echo "  OriginPort AI — Deploy OriginReceiptRegistry"
 echo "═══════════════════════════════════════════════════"
 
-CONTRACT_DIR="./contracts/origin_receipt_registry"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONTRACT_DIR="$ROOT_DIR/contracts/origin_receipt_registry"
 RPC_URL="${PORTALDOT_RPC:-ws://127.0.0.1:9944}"
 SURI="${PORTALDOT_SURI:-//Alice}"
 
@@ -35,21 +36,24 @@ echo "✓ Tests passed"
 
 # Step 3: Deploy
 echo ""
-echo "→ Deploying to Portaldot ($RPC_URL)..."
+echo "→ Deploying contract ($RPC_URL)..."
 echo "  Wallet: $SURI"
 echo ""
 
-UPLOAD_OUTPUT=$(cargo contract instantiate \
+if ! UPLOAD_OUTPUT=$(cargo contract instantiate \
   --constructor new \
   --suri "$SURI" \
   --url "$RPC_URL" \
   --execute \
-  2>&1)
+  2>&1); then
+  echo "$UPLOAD_OUTPUT"
+  exit 1
+fi
 
 echo "$UPLOAD_OUTPUT"
 
 # Extract contract address from output
-CONTRACT_ADDRESS=$(echo "$UPLOAD_OUTPUT" | grep -oP '(?<=Contract: )[^\s]+' | head -1)
+CONTRACT_ADDRESS=$(echo "$UPLOAD_OUTPUT" | grep -oP '^\s*Contract\s+\K\S+' | tail -1)
 
 if [ -n "$CONTRACT_ADDRESS" ]; then
   echo ""
@@ -59,7 +63,7 @@ if [ -n "$CONTRACT_ADDRESS" ]; then
   echo "Update your .env.local:"
   echo "  NEXT_PUBLIC_CONTRACT_ADDRESS=$CONTRACT_ADDRESS"
   echo "  NEXT_PUBLIC_PORTALDOT_RPC=$RPC_URL"
-  echo "  NEXT_PUBLIC_NETWORK_NAME=Portaldot Testnet"
+  echo "  NEXT_PUBLIC_NETWORK_NAME=Local ink! 5 Development"
 else
   echo ""
   echo "⚠ Could not extract contract address. Check the output above."

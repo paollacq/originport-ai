@@ -6,7 +6,6 @@ import { use } from "react";
 import { ArrowLeft, Shield, CheckCircle, ExternalLink, Copy, Loader2, XCircle } from "lucide-react";
 import { getAdapter } from "@/lib/portaldotAdapter";
 import { OriginReceipt, RECEIPT_TYPE_LABELS, RECEIPT_TYPE_COLORS } from "@/lib/types";
-import { shortHash } from "@/lib/hash";
 
 export default function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -85,12 +84,14 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
             </div>
 
             {/* Public summary */}
-            <div className="card" style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: "0.8125rem", fontWeight: 600, marginBottom: 8, color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                Public Summary
+            {receipt.publicMetadataAvailable && (
+              <div className="card" style={{ marginBottom: 16 }}>
+                <div style={{ fontSize: "0.8125rem", fontWeight: 600, marginBottom: 8, color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  Public Summary
+                </div>
+                <div style={{ fontSize: "0.9375rem", lineHeight: 1.65 }}>{receipt.publicSummary}</div>
               </div>
-              <div style={{ fontSize: "0.9375rem", lineHeight: 1.65 }}>{receipt.publicSummary}</div>
-            </div>
+            )}
 
             {/* Hashes */}
             <div className="card" style={{ marginBottom: 16 }}>
@@ -124,9 +125,11 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
                 Receipt Details
               </div>
               {[
-                { label: "AI-assisted", value: receipt.aiAssisted ? "Yes" : "No" },
-                { label: "Human reviewed", value: receipt.humanReviewed ? "Yes" : "No" },
-                ...(receipt.toolsUsed?.length ? [{ label: "Tools used", value: receipt.toolsUsed.join(", ") }] : []),
+                ...(receipt.publicMetadataAvailable ? [
+                  { label: "AI-assisted", value: receipt.aiAssisted ? "Yes" : "No" },
+                  { label: "Human reviewed", value: receipt.humanReviewed ? "Yes" : "No" },
+                  ...(receipt.toolsUsed?.length ? [{ label: "Tools used", value: receipt.toolsUsed.join(", ") }] : []),
+                ] : []),
                 { label: "Issuer wallet", value: receipt.issuerWallet, mono: true },
                 { label: "Registered at", value: new Date(receipt.createdAt).toLocaleString() },
                 { label: "Network", value: receipt.network },
@@ -142,10 +145,15 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
 
             {/* Disclaimer */}
             <div className="card" style={{ marginBottom: 24, background: "rgba(124,92,252,0.04)", borderColor: "rgba(124,92,252,0.15)", fontSize: "0.8125rem" }}>
-              <div style={{ fontWeight: 600, marginBottom: 8, color: "var(--color-accent)" }}>What this receipt proves</div>
+              <div style={{ fontWeight: 600, marginBottom: 8, color: "var(--color-accent)" }}>
+                {receipt.status === "mock" ? "Demo receipt" : "What this receipt proves"}
+              </div>
               <div style={{ color: "var(--color-text-secondary)", lineHeight: 1.65 }}>
-                This receipt proves that a file with this exact content hash was registered by this wallet on Portaldot at the stated timestamp.
-                It does <strong style={{ color: "var(--color-text-primary)" }}>not</strong> prove legal authorship, guarantee the content is genuine, or prevent others from registering the same hash.
+                {receipt.status === "mock" ? (
+                  <>This receipt was generated in demo mode. Its transaction hash and block number are simulated and do <strong style={{ color: "var(--color-text-primary)" }}>not</strong> exist on the Portaldot blockchain.</>
+                ) : (
+                  <>This receipt proves that a file with this exact content hash was registered by this wallet on Portaldot at the stated timestamp. It does <strong style={{ color: "var(--color-text-primary)" }}>not</strong> prove legal authorship, guarantee the content is genuine, or prevent others from registering the same hash.</>
+                )}
               </div>
             </div>
 
@@ -154,7 +162,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
               <Link href="/verify" className="btn-primary" style={{ flex: 1 }}>
                 Verify a file against this receipt
               </Link>
-              {receipt.txHash && (
+              {receipt.txHash && receipt.status !== "mock" && (
                 <a
                   href={getAdapter().getTransactionUrl(receipt.txHash)}
                   target="_blank"

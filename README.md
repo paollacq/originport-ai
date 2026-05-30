@@ -273,12 +273,15 @@ The deterministic fallback is production-quality for demo purposes:
 ## Configuring Portaldot (Live Mode)
 
 ```env
-NEXT_PUBLIC_PORTALDOT_RPC=wss://testnet-rpc.portaldot.io
-NEXT_PUBLIC_CONTRACT_ADDRESS=5GrwvaEF...your_contract_address
-NEXT_PUBLIC_NETWORK_NAME=Portaldot Testnet
+NEXT_PUBLIC_PORTALDOT_RPC=ws://127.0.0.1:9944
+NEXT_PUBLIC_CONTRACT_ADDRESS=<your_deployed_contract_address>
+NEXT_PUBLIC_NETWORK_NAME=Portaldot Local
 ```
 
-To connect the real Portaldot SDK, edit `lib/portaldotAdapter.ts` — the `createLiveAdapter()` function is labeled `[REPLACE_WITH_REAL_SDK]` and documents exactly which calls to make.
+The live adapter uses `@polkadot/api`, `@polkadot/api-contract`, and a
+Polkadot-compatible browser extension. Start with an ink! 5 compatible local
+node, such as `substrate-contracts-node >= 0.42.0`, and deploy the contract
+before pointing the app at a Portaldot RPC with a compatible Contracts pallet.
 
 ---
 
@@ -290,11 +293,22 @@ To connect the real Portaldot SDK, edit `lib/portaldotAdapter.ts` — the `creat
 cargo install cargo-contract
 ```
 
-### Build and deploy
+For local ink! 5 validation, run
+[`substrate-contracts-node >= 0.42.0`](https://github.com/paritytech/substrate-contracts-node/releases/tag/v0.42.0):
+
+```bash
+./substrate-contracts-node --dev --tmp --rpc-port 9944
+```
+
+The legacy `portaldot_dev` binary currently documented by Portaldot does not
+accept ink! 5 contracts. Final Portaldot deployment requires a compatible RPC
+endpoint from the network team.
+
+### Build and deploy locally
 
 ```bash
 chmod +x scripts/deploy.sh
-PORTALDOT_RPC=wss://testnet-rpc.portaldot.io PORTALDOT_SURI="//YourWallet" ./scripts/deploy.sh
+PORTALDOT_RPC=ws://127.0.0.1:9944 PORTALDOT_SURI="//Alice" ./scripts/deploy.sh
 ```
 
 Or manually:
@@ -304,9 +318,19 @@ cd contracts/origin_receipt_registry
 cargo contract build --release
 cargo contract instantiate --constructor new \
   --suri //YourWallet \
-  --url wss://testnet-rpc.portaldot.io \
+  --url ws://127.0.0.1:9944 \
   --execute
 ```
+
+Copy the generated ABI after rebuilding the contract:
+
+```bash
+cp contracts/origin_receipt_registry/target/ink/origin_receipt_registry.json \
+  apps/web/lib/contracts/origin_receipt_registry.json
+```
+
+Then configure `apps/web/.env.local` with the contract address printed by the
+deploy script and restart the frontend.
 
 ---
 

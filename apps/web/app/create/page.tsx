@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { generateContentHash, generateMetadataHash, canonicalizeMetadata, shortHash } from "@/lib/hash";
 import { generateReceiptPlan } from "@/lib/aiReceiptPlanner";
-import { getAdapter } from "@/lib/portaldotAdapter";
+import { getAdapter, WalletAccount } from "@/lib/portaldotAdapter";
 import { AIReceiptPlan, ReceiptType, RECEIPT_TYPE_LABELS, CreateStep } from "@/lib/types";
 
 const STEPS: { id: CreateStep; label: string; icon: React.ElementType }[] = [
@@ -70,6 +70,9 @@ export default function CreatePage() {
   const [receiptId, setReceiptId] = useState("");
   const [txHash, setTxHash] = useState("");
   const [error, setError] = useState("");
+  const [walletAccounts, setWalletAccounts] = useState<WalletAccount[]>([]);
+  const [walletAddress, setWalletAddress] = useState("");
+  const [isConnectingWallet, setIsConnectingWallet] = useState(false);
 
   // Editable plan fields
   const [editTitle, setEditTitle] = useState("");
@@ -134,7 +137,36 @@ export default function CreatePage() {
 
   const goToReview = () => setStep("review");
 
+  const handleConnectWallet = async () => {
+    setIsConnectingWallet(true);
+    setError("");
+    try {
+      const adapter = getAdapter();
+      const accounts = await adapter.connectWallet();
+      setWalletAccounts(accounts);
+      const selected = adapter.walletAddress || accounts[0].address;
+      adapter.selectWallet(selected);
+      setWalletAddress(selected);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to connect wallet.");
+    } finally {
+      setIsConnectingWallet(false);
+    }
+  };
+
+  const handleSelectWallet = (address: string) => {
+    getAdapter().selectWallet(address);
+    setWalletAddress(address);
+  };
+
   const goToTxPreview = async () => {
+    const adapter = getAdapter();
+    if (!adapter.isMockMode && !walletAddress) {
+      setError("Connect and select a wallet account before previewing the transaction.");
+      return;
+    }
+
+    setError("");
     // Build metadata and hash it
     const metaObj = {
       schema: "originport.ai.receipt.v1",
@@ -145,27 +177,30 @@ export default function CreatePage() {
       toolsUsed: editTools.split(",").map((t) => t.trim()).filter(Boolean),
       humanReviewed: editHumanReviewed,
       publicSummary: plan?.publicSummary ?? "",
-      issuerWallet: "demo-wallet",
+      issuerWallet: walletAddress || "demo-wallet",
       createdAt: new Date().toISOString(),
     };
     const metaJson = canonicalizeMetadata(metaObj);
     const mHash = await generateMetadataHash(metaJson);
     setMetadataHash(mHash);
 
-    const adapter = getAdapter();
-    const gas = await adapter.estimateGas({
-      contentHash,
-      metadataHash: mHash,
-      receiptType: editType,
-      title: editTitle,
-      publicSummary: plan?.publicSummary ?? "",
-      aiAssisted: editAiAssisted,
-      toolsUsed: editTools.split(",").map((t) => t.trim()).filter(Boolean),
-      humanReviewed: editHumanReviewed,
-      walletAddress: "demo-wallet",
-    });
-    setGasEstimate(gas);
-    setStep("tx-preview");
+    try {
+      const gas = await adapter.estimateGas({
+        contentHash,
+        metadataHash: mHash,
+        receiptType: editType,
+        title: editTitle,
+        publicSummary: plan?.publicSummary ?? "",
+        aiAssisted: editAiAssisted,
+        toolsUsed: editTools.split(",").map((t) => t.trim()).filter(Boolean),
+        humanReviewed: editHumanReviewed,
+        walletAddress: walletAddress || "demo-wallet",
+      });
+      setGasEstimate(gas);
+      setStep("tx-preview");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to estimate transaction gas.");
+    }
   };
 
   const handleCreateReceipt = async () => {
@@ -182,7 +217,7 @@ export default function CreatePage() {
       aiAssisted: editAiAssisted,
       toolsUsed: tools,
       humanReviewed: editHumanReviewed,
-      walletAddress: "demo-wallet",
+      walletAddress: walletAddress || "demo-wallet",
     });
     setIsCreating(false);
     if (result.success) {
@@ -410,6 +445,25 @@ export default function CreatePage() {
               <div className="hash-display">{contentHash}</div>
             </div>
 
+            {!getAdapter().isMockMode && (
+              <div className="card" style={{ marginBottom: 24 }}>
+                <div style={{ fontSize: "0.8125rem", fontWeight: 600, marginBottom: 10 }}>Wallet account</div>
+                {walletAccounts.length ? (
+                  <select className="input" value={walletAddress} onChange={(e) => handleSelectWallet(e.target.value)}>
+                    {walletAccounts.map((account) => (
+                      <option key={account.address} value={account.address}>
+                        {account.name} - {account.address}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <button className="btn-secondary" onClick={handleConnectWallet} disabled={isConnectingWallet}>
+                    {isConnectingWallet ? <><Loader2 size={16} style={{ animation: "spin 1s linear infinite" }} /> Connecting wallet…</> : "Connect wallet"}
+                  </button>
+                )}
+              </div>
+            )}
+
             <div style={{ display: "flex", gap: 12 }}>
               <button className="btn-secondary" onClick={() => setStep("ai-plan")}>
                 <ArrowLeft size={16} /> Back
@@ -438,7 +492,6 @@ export default function CreatePage() {
                 { label: "Content hash", value: shortHash(contentHash) },
                 { label: "Metadata hash", value: shortHash(metadataHash) },
                 { label: "Receipt type", value: RECEIPT_TYPE_LABELS[editType] },
-                { label: "Title", value: editTitle },
                 { label: "Gas token", value: "POT (Portaldot native token)" },
                 { label: "Network", value: getAdapter().networkName },
                 { label: "Estimated gas", value: gasEstimate },
@@ -448,6 +501,9 @@ export default function CreatePage() {
                   <div style={{ fontSize: "0.875rem", fontFamily: label.includes("hash") ? "var(--font-mono)" : undefined }}>{value}</div>
                 </div>
               ))}
+              <div style={{ marginTop: 12, fontSize: "0.75rem", color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
+                The title, public summary, tools and review flags are used to compute the metadata hash but are not stored as plaintext on-chain.
+              </div>
             </div>
 
             <div className="card" style={{ marginBottom: 24, background: "rgba(239,68,68,0.04)", borderColor: "rgba(239,68,68,0.2)" }}>

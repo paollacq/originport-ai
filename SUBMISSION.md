@@ -7,14 +7,15 @@
 ### Required deliverables
 
 - [x] Built on Portaldot (ink! contract, Substrate-native)
-- [x] Uses POT as gas (`create_receipt()` → Portaldot transaction)
+- [ ] Uses POT as gas in live mode — requires contract deployment and an on-chain validation transaction
 - [x] Runnable MVP (`npm run dev` → full workflow in browser)
 - [x] Demo-ready (automated demo at `/demo`, seed receipt at `/receipt/000001`)
 - [x] Core contracts open source — MIT (`contracts/origin_receipt_registry/src/lib.rs`)
 - [x] GitHub repository
 - [x] README with setup instructions
 - [ ] Demo video — record using [demo-script.md](demo-script.md)
-- [ ] Contract deployed to Portaldot testnet — run `scripts/deploy.sh`
+- [x] Contract deployed and validated on an ink! 5 compatible local node
+- [ ] Contract deployed to Portaldot — pending a compatible public RPC endpoint
 - [ ] Fill "Live Onchain Evidence" in README after deployment
 
 ### Track: AI-Powered Onchain Workflows
@@ -23,7 +24,7 @@
 - [x] Clear product logic and bounded scope
 - [x] Runnable MVP with useful demo
 - [x] Honest AI integration — explicit "does / does NOT" disclosure
-- [x] Onchain execution on Portaldot with POT as gas
+- [ ] Onchain execution on Portaldot with POT as gas — live adapter implemented; deployment and validation pending
 
 ---
 
@@ -37,9 +38,11 @@ Upload a file. Add a short context note. The AI classifies your artifact,
 recommends a receipt type, generates a plain-English public summary, and
 previews the Portaldot transaction before you sign — including gas cost in POT.
 
-Confirm, and two cryptographic fingerprints are anchored in an open-source
-ink! contract on Portaldot. Your file never leaves the browser. Anyone can
-then verify it by re-uploading the original file.
+In live mode, confirm and two cryptographic fingerprints are anchored in an
+open-source ink! contract on Portaldot. Your file never leaves the browser.
+Anyone can then verify it by re-uploading the original file. The public demo
+uses simulated transactions so evaluators can inspect the workflow without a
+wallet or POT.
 
 AI explains and prepares. Portaldot executes and stores. Anyone verifies.
 
@@ -50,10 +53,10 @@ work. OriginPort AI makes it accessible — one guided workflow at a time.
 
 ## Short Description (≤280 chars — for submission form)
 
-An AI-powered workflow for creating verifiable provenance receipts on
-Portaldot. Upload a file → AI generates a receipt plan → content and metadata
-hashes are anchored in an ink! contract using POT as gas → anyone verifies by
-re-uploading the file.
+An AI-powered workflow for creating provenance receipts. Upload a file → AI
+generates a receipt plan → live mode anchors hashes in an ink! contract using
+POT as gas → anyone verifies by re-uploading the file. Includes a wallet-free
+demo mode.
 
 ---
 
@@ -83,9 +86,10 @@ creators and agencies, that barrier is too high.
 4. The user reviews and edits. The app shows a Transaction Preview: what will
    be stored, what won't, and the estimated gas cost in POT.
 
-5. On confirmation, the app computes a metadata hash and calls the
-   OriginReceiptRegistry ink! contract on Portaldot, anchoring the content
-   hash and metadata hash. POT is used as gas.
+5. In live mode, on confirmation, the app computes a metadata hash and calls
+   the OriginReceiptRegistry ink! contract on Portaldot, anchoring the content
+   hash and metadata hash. POT is used as gas. In demo mode this transaction
+   is explicitly simulated.
 
 6. A public receipt page is generated. Anyone can verify the file by
    re-uploading it — the app computes the hash locally and compares against
@@ -131,7 +135,7 @@ See [demo-script.md](demo-script.md)
 
 | Criterion | Score | Evidence |
 |---|---|---|
-| Portaldot Native Deployment | ✓ | ink! contract, POT gas, Substrate-native |
+| Portaldot Native Deployment | Pending | ink! contract and live adapter implemented; deployment evidence pending |
 | Demo Completion | ✓ | Full workflow at `/demo`, seed receipt at `/receipt/000001` |
 | Application Value | ✓ | Addressable market: freelancers, agencies, AI-powered teams |
 | Presentation Quality | ✓ | Demo script, clear flow, AI honesty section |

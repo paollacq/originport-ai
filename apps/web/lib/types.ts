@@ -50,6 +50,7 @@ export interface OriginReceipt {
   blockNumber?: number;
   network: string;
   status: "pending" | "confirmed" | "mock";
+  publicMetadataAvailable: boolean;
 }
 
 export interface MetadataSchema {

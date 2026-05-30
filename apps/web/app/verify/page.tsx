@@ -187,12 +187,14 @@ export default function VerifyPage() {
               </div>
             </div>
 
-            {[
-              { label: "Receipt ID", value: verifyResult.receipt.id },
-              { label: "Title", value: verifyResult.receipt.title },
-              { label: "Receipt type", value: RECEIPT_TYPE_LABELS[verifyResult.receipt.receiptType] },
-              { label: "AI-assisted", value: verifyResult.receipt.aiAssisted ? "Yes" : "No" },
-              { label: "Human reviewed", value: verifyResult.receipt.humanReviewed ? "Yes" : "No" },
+              {[
+                { label: "Receipt ID", value: verifyResult.receipt.id },
+                ...(verifyResult.receipt.publicMetadataAvailable ? [{ label: "Title", value: verifyResult.receipt.title }] : []),
+                { label: "Receipt type", value: RECEIPT_TYPE_LABELS[verifyResult.receipt.receiptType] },
+                ...(verifyResult.receipt.publicMetadataAvailable ? [
+                  { label: "AI-assisted", value: verifyResult.receipt.aiAssisted ? "Yes" : "No" },
+                  { label: "Human reviewed", value: verifyResult.receipt.humanReviewed ? "Yes" : "No" },
+                ] : []),
               { label: "Issuer wallet", value: shortHash(verifyResult.receipt.issuerWallet, 8) },
               { label: "Registered at", value: new Date(verifyResult.receipt.createdAt).toLocaleString() },
               { label: "Network", value: verifyResult.receipt.network },
